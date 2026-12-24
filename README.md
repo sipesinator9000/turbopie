@@ -1,16 +1,15 @@
 A set of scripts and services for the most badass 3B+ RetroPie build under the sun. 
 
 ## Project Description
-The motivation behind this project was mainly because I am a retro game enthusiast and I wanted a rock solid emulator console to play games on. I use this RetroPie to play NES, SNES, Sega Megadrive, and Gameboy Advance games.
-The system is built around a Raspberry Pi 3B+, which runs emulators for these consoles very well and doesn't cost a lot of money. The system is built into a modified RetroFlag Nespi Case+, which looks cool and helpfully has one latching power button and one N/O momentary reset button to play around with.
-I've also added some other hardware, including a descrete TP-Link bluetooth receiver, a nice cooler, a software-controlled PWM fan controller (this runs at a constant low speed to stay quiet, although it is capable of throttling up in the event of thermal runaway), and a microcontroller controlling some addressable LEDs. I've also recently added an RTC module so that games which included an RTC in them behave properly. This is particularly important for time-based functions in games like Pokémon Emerald for berry growth.
-
+The motivation behind this project was mainly that I am a retro game enthusiast and I wanted a rock solid emulator console to play games on. I use this RetroPie to play NES, SNES, Sega Megadrive, and Gameboy Advance games. The goal was to make a system that plays games as faithfully as reasonably possible whilst also having many of the conveniences that one would expect from a modern console.
+The system is built around a Raspberry Pi 3B+, which runs emulators for these consoles very well and doesn't cost a lot of money. It is built into a modified RetroFlag Nespi Case+, which looks cool and helpfully has one latching power button and one N/O momentary reset button to play around with. The only real modification I've done to it is to cut some of the material out of the inside of the case to create quite a bit of ventilation on the top of the case.
+I've also added some other hardware, including a descrete TP-Link bluetooth receiver, a nice cooler, a software-controlled PWM fan controller from MiniMods, and a microcontroller running some addressable LEDs inside the case. I've also added an RTC module so that game cartridges which originally included an RTC in them behave properly. This is particularly important for time-based functions in games like Pokémon Emerald for berry growth.
 
 ## Power Button
 When the power button is switched to the ON position, the Pi of course powers on and boots up. A bootlog is also created using a systemd service. More on that below.
 
 When the power button is switched to the OFF position, the Pi shuts itself down gracefully. It performs the following actions in this order:
-* Sends a text command to the ItsyBitsy microcontroller to make the lights breathe a couple of times and then power off
+* Sends a text command to the ItsyBitsy microcontroller to make the lights animate during the shutdown process
 * Quits whatever emulator core is running
 * Kills the `emulationstation` instance that is running
 * Copies the running `emulationstation` log to a permanent one in the `logs` directory
@@ -18,6 +17,10 @@ When the power button is switched to the OFF position, the Pi shuts itself down 
 * Issues a shutdown command
 
 The script uses `pgrep` to listen to processes and make sure that each of the above steps has completed before moving onto the next thing.
+
+The reason why I have a separate step in there to quit the emulator core is to save me from myself - When playing a game like Pokémon where I 'save the game', this is written to memory, and not actually written to the `.srm` save file. I would often find myself save the game within Emerald, then shut off the system, only to find my progress completely erased the next time I played it. By adding the step to quit the emulator core first, I ensure that the `.srm` file is written to even if I forget to exit the game before I press the power button.
+
+It also turns out that quitting the bluetooth service causes the 8BitDo controllers to shut off. Nice.
 
 
 ## Reset Button
@@ -99,6 +102,7 @@ I wanted to add some LEDs to the inside of the case because LEDs in computers lo
 When the pi is first powered on, it delivers power to the USB controllers, which means that the Trinket is powered on right away and the lights begin breathing in and out for roughly the amount of time it takes for the pi to boot into the RetroPie front end.
 The Trinket is also mounted to the pi on boot with a systemd service and then symlinked to the `~` directory called `trinket`. This allows me to change the LED script.
 When the power button is switched to the OFF position, a text command is issued to the microcontroller which causes the LEDs to breathe just a couple of times before fading out.
+
 
 ## systemd tuning
 A lot of systemd tuning has been done to get boot times down and make the overall system a bit more lightweight. Boot times average around 11.5 seconds. Boot down times are about 3 seconds.
