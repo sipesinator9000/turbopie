@@ -6,25 +6,23 @@ The system is built around a Raspberry Pi 3B+, which runs emulators for these co
 I've also added some other hardware, including a descrete TP-Link bluetooth receiver, a nice cooler, a software-controlled PWM fan controller from MiniMods, and a microcontroller running some addressable LEDs inside the case. I've also added an RTC module so that game cartridges which originally included an RTC in them behave properly. This is particularly important for time-based functions in games like Pokémon Emerald for berry growth.
 
 ## Power Button
-When the power button is switched to the ON position, the Pi of course powers on and boots up. A bootlog is also created using a systemd service. More on that below.
+When the power button is switched to the ON position, the Pi of course powers on and boots up. A bootlog is also created using a systemd service. More on that below. The microcontroller running the LEDs is also mounted as a serial device so that text commands can be issued to it by other scripts.
 
 When the power button is switched to the OFF position, the Pi shuts itself down gracefully. It performs the following actions in this order:
-* Sends a text command to the ItsyBitsy microcontroller to make the lights animate during the shutdown process
+* Sends a text command to the microcontroller to make the LEDs animate during the shutdown process
 * Quits whatever emulator core is running
-* Kills the `emulationstation` instance that is running
-* Copies the running `emulationstation` log to a permanent one in the `logs` directory
-* Powers off the controllers
-* Issues a shutdown command
+* Kills the `emulationstation` instance that is running and waits for the process to end
+* Copies the running `emulationstation` log to a separate file in the `logs` directory
+* Powers off the controllers by quitting the bluetooth service
+* Issues the shutdown command
 
 The script uses `pgrep` to listen to processes and make sure that each of the above steps has completed before moving onto the next thing.
 
-The reason why I have a separate step in there to quit the emulator core is to save me from myself - When playing a game like Pokémon where I 'save the game', this is written to memory, and not actually written to the `.srm` save file. I would often find myself save the game within Emerald, then shut off the system, only to find my progress completely erased the next time I played it. By adding the step to quit the emulator core first, I ensure that the `.srm` file is written to even if I forget to exit the game before I press the power button.
-
-It also turns out that quitting the bluetooth service causes the 8BitDo controllers to shut off. Nice.
+The reason why I have a separate step in there to quit the emulator core is to save me from myself - When playing a game like Pokémon where I 'save the game', this is written to memory, and not actually written to the `.srm` save file. This is only done when the emulator core exits. I would often find myself save the game within Emerald, then shut off the system, only to find my progress completely erased the next time I played it. By adding the step to quit the emulator core first, I ensure that the `.srm` file is written to even if I forget to exit the game before I press the power button.
 
 
 ## Reset Button
-The reset button performs a few functions, detailed below:
+The reset button performs a few functions, detailed below. For each second the button is held, the power LED on the front of the case blinks once.
 
 | Button Press   | Function                 |
 | -------------- | ------------------------ |
@@ -32,6 +30,7 @@ The reset button performs a few functions, detailed below:
 | 1-2 sec        | Quit the current game    |
 | 2-3 sec        | Restart emulationstation |
 | 3-4 sec        | Reboot system            |
+| 4-5 sec        | Nothing                  |
 | 5-10 sec       | Start or stop backup     |
 
 
@@ -94,22 +93,24 @@ When `emulationstation` is running, it writes events to `~/.emulationstation/es_
 
 
 ## System backups
-When the reset button is held for more than 5 seconds, a backup service is triggered. This runs Jeff Geerling's fork of `rpi-clone` and then rsyncs the resulting disk image to a Raspberry Pi 5 that I use for tinkering. I just did this because I could, and I don't trust microSD cards as far as I can throw them. The backup runs as a daemon and doesn't really affect system performance when running a game.
+When the reset button is held for more than 5 seconds, a backup service is triggered. This runs [Jeff Geerling's fork](https://github.com/geerlingguy/rpi-clone) of `rpi-clone` and then rsyncs the resulting disk image to a Raspberry Pi 5 that I use for tinkering. I just did this because I could, and I don't trust microSD cards as far as I can throw them. The backup runs as a daemon and doesn't really affect system performance when running a game. A backup can be cancelled by holding down the reset button for another 5 seconds.
+
+In addition to rsyncing the disk image to my other raspberry pi, the most recent bootlogs and es-logs are copied over to it for further debugging. Only the most recent 3 logs are kept on the retropie itself.
 
 
 ## LEDs
 I wanted to add some LEDs to the inside of the case because LEDs in computers look cool. I also felt compelled to keep them red to match the red power LED on the front. They are controlled with an Adafruit Trinket M0 microcontroller, which is connected to the pi with a USB ribbon cable that I soldered together so that it all fit inside the case whilst also not being visible or ruining airflow.
-When the pi is first powered on, it delivers power to the USB controllers, which means that the Trinket is powered on right away and the lights begin breathing in and out for roughly the amount of time it takes for the pi to boot into the RetroPie front end.
-The Trinket is also mounted to the pi on boot with a systemd service and then symlinked to the `~` directory called `trinket`. This allows me to change the LED script.
-When the power button is switched to the OFF position, a text command is issued to the microcontroller which causes the LEDs to breathe just a couple of times before fading out.
+When the pi is first powered on, it delivers power to the USB ports, which means that the Trinket is powered on right away and the lights begin breathing in and out for roughly the amount of time it takes for the pi to boot into the RetroPie front end.
+The Trinket is also mounted to the pi on boot with `mnt-trinket.automount` and the mount point is symlinked to `~/trinket/`.
+When the power button is switched to the OFF position, a text command is issued to the microcontroller which causes the LEDs to breathe just a couple of times before fading out during the system shutdown.
 
 
 ## Fan controller
-The cooler that I'm using doesn't have a PWM fan, it's just a normal dumb 5V fan. In order to control the speed, I installed a software-controlled PWM fan controller board in between the NesPi case daughterboard and the fan, with the PWM wire connected to GPIO17. GPIO18 was also an option for this which on paper has the potential to reduce jitter, and with the trade-off of needing to disable the 3.5mm audio jack, however by using GPIO17 I'm able to do some more fine-tuning with the PWM signal. The fan controller board is made by [MiniMods](https://mini-mods.com/product/retroflag-nespi-fan-control/) and is now discontinued. The fan is controlled by `fan_ctrl.py`. It keeps the fan at a constant 40% duty cycle to keep the noise very low, but it is capable of throttling up to 95% duty cycle in the event of thermal runaway.
+The cooler that I'm using doesn't have a PWM fan, it is just a normal dumb 5V fan. In order to control the speed, I installed a software-controlled PWM fan controller board in between the NesPi case daughterboard and the fan, with the PWM wire connected to GPIO17. GPIO18 was also an option for this which on paper has the potential to reduce jitter, and with the trade-off of needing to disable the 3.5mm audio jack, however by using GPIO17 I'm able to do some more fine-tuning with the PWM signal. The fan controller board is made by [MiniMods](https://mini-mods.com/product/retroflag-nespi-fan-control/) and is now discontinued. The fan is controlled by `fan_ctrl.py`. It keeps the fan at a constant 40% duty cycle to keep the noise very low, but it is capable of throttling up to 95% duty cycle in the event of thermal runaway.
 
 
 ## systemd tuning
-A lot of systemd tuning has been done to get boot times down and make the overall system a bit more lightweight. Boot times average around 11.5 seconds. Boot down times are about 3 seconds.
+A lot of systemd services have been disabled to get boot times down and make the overall system a bit more lightweight. Boot times into emulationstation average around 11.5 seconds. Shutdown times are about 3 seconds.
 
 The systemd services that I disabled and masked are as follows:
 
@@ -141,4 +142,3 @@ The pi has lots of other things going on to optimise performance. Too many thing
     * My router is a bit too clever for its own good and kept switching the pi between the 2.4Ghz network and the 5Ghz network, which would disrupt my ssh connection all the time. This got old very quickly.
     * I realised that the 2.4Ghz network fights for bandwidth with the bluetooth module, which in turn created bluetooth instability. This was also the motivation for using the descrete bluetooth reciever.
     * The giant heatsink sits on top of the wifi chip and reduces the connection quality a bit.
-* 
