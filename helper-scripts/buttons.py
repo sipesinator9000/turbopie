@@ -321,11 +321,11 @@ def backup_button():
 
 # ---------------------------------------------------------------- BUTTONS
 RESET_ACTIONS = [
-    (DEBOUNCE,  1.0, restart_bluetooth),   # Pressed
-    (1.0,       2.0, quit_game),           # Held 1s
-    (2.0,       3.0, restart_es),          # Held 2s
-    (3.0,       4.0, reboot),              # Held 3s
-    (5.0,      10.0, backup_button),       # Held 5s: start or cancel backup (4-5 s is a gap)
+    (DEBOUNCE,  1.0, restart_bluetooth),    # Pressed
+    (1.0,       2.0, quit_game),            # Held 1s
+    (2.0,       3.0, restart_es),           # Held 2s
+    (3.0,       4.0, backup_button),        # Held 3s
+    (4.0,       5.0, reboot),               # Held 5s: start or cancel backup (4-5 s is a gap)
 ]
 
 # Released only once the pin has read high for DEBOUNCE, so a single bounce
