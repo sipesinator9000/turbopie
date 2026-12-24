@@ -104,6 +104,10 @@ The Trinket is also mounted to the pi on boot with a systemd service and then sy
 When the power button is switched to the OFF position, a text command is issued to the microcontroller which causes the LEDs to breathe just a couple of times before fading out.
 
 
+## Fan controller
+The cooler that I'm using doesn't have a PWM fan, it's just a normal dumb 5V fan. In order to control the speed, I installed a software-controlled PWM fan controller board in between the NesPi case daughterboard and the fan, with the PWM wire connected to GPIO17. GPIO18 was also an option for this which on paper has the potential to reduce jitter, and with the trade-off of needing to disable the 3.5mm audio jack, however by using GPIO17 I'm able to do some more fine-tuning with the PWM signal. The fan controller board is made by [MiniMods](https://mini-mods.com/product/retroflag-nespi-fan-control/) and is now discontinued. The fan is controlled by `fan_ctrl.py`. It keeps the fan at a constant 40% duty cycle to keep the noise very low, but it is capable of throttling up to 95% duty cycle in the event of thermal runaway.
+
+
 ## systemd tuning
 A lot of systemd tuning has been done to get boot times down and make the overall system a bit more lightweight. Boot times average around 11.5 seconds. Boot down times are about 3 seconds.
 
