@@ -47,7 +47,8 @@ A systemd service `create_bootlog.service` creates a bootlog with the current da
 * The name of the ES log(s) which correspond to that boot
 
 Example of a bootlog:
-============= 2026-12-05 23:49:59 +0000 =============
+
+```============= 2026-12-05 23:49:59 +0000 =============
 
 kernel  : Linux 6.12.115+rpt-rpi-v8 aarch64
 
@@ -82,7 +83,7 @@ multi-user.target reached after 8.973s in userspace.
 2026-12-06 00:38:20     Disconnecting controllers...
 2026-12-06 00:38:20     Controllers disconnected
 2026-12-06 00:38:20     Running shutdown command...
-2026-12-06 00:38:21     Clean shutdown (up 48 minutes)
+2026-12-06 00:38:21     Clean shutdown (up 48 minutes)```
 
 
 ## ES Logs
