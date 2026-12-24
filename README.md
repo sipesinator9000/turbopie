@@ -2,12 +2,12 @@ A set of scripts and services for the most badass 3B+ RetroPie build under the s
 
 ## Project Description
 The motivation behind this project was mainly because I am a retro game enthusiast and I wanted a rock solid emulator console to play games on. I use this RetroPie to play NES, SNES, Sega Megadrive, and Gameboy Advance games.
-The system is built around a Raspberry Pi 3B+, which runs emulators for these consoles very well, and a modified RetroFlag Nespi Case+, which looks cool and helpfully has one latching power button and one N/O momentary reset button to play around with.
+The system is built around a Raspberry Pi 3B+, which runs emulators for these consoles very well and doesn't cost a lot of money. The system is built into a modified RetroFlag Nespi Case+, which looks cool and helpfully has one latching power button and one N/O momentary reset button to play around with.
 I've also added some other hardware, including a descrete TP-Link bluetooth receiver, a nice cooler, a software-controlled PWM fan controller (this runs at a constant low speed to stay quiet, although it is capable of throttling up in the event of thermal runaway), and a microcontroller controlling some addressable LEDs. I've also recently added an RTC module so that games which included an RTC in them behave properly. This is particularly important for time-based functions in games like Pokémon Emerald for berry growth.
 
 
 ## Power Button
-When the power button is switched to the ON position, the Pi simply powers on and boots up. When the system boots up, a bootlog is also created using a systemd service. More on that later.
+When the power button is switched to the ON position, the Pi of course powers on and boots up. A bootlog is also created using a systemd service. More on that below.
 
 When the power button is switched to the OFF position, the Pi shuts itself down gracefully. It performs the following actions in this order:
 * Sends a text command to the ItsyBitsy microcontroller to make the lights breathe a couple of times and then power off
@@ -15,6 +15,7 @@ When the power button is switched to the OFF position, the Pi shuts itself down 
 * Kills the `emulationstation` instance that is running
 * Copies the running `emulationstation` log to a permanent one in the `logs` directory
 * Powers off the controllers
+* Issues a shutdown command
 
 The script uses `pgrep` to listen to processes and make sure that each of the above steps has completed before moving onto the next thing.
 
@@ -47,7 +48,7 @@ A systemd service `create_bootlog.service` creates a bootlog with the current da
 
 
 ## ES Logs
-When `emulationstation` is running, it writes events to `{HOME}/.emulationstation/es_log.txt`. The problem with this however is that this log is nuked when the machine is shut down, which makes the logs a bit useless for the purposes of debugging. When the power button is pressed, the function `snapshot_es_log()` copies `es_log.txt` to `/var/log/es-logs` with its own date/time stamp.
+When `emulationstation` is running, it writes events to `~/.emulationstation/es_log.txt`. The problem with this however is that this log is nuked when the machine is shut down, which makes the logs a bit useless for the purposes of debugging. When the power button is pressed, the function `snapshot_es_log()` copies `es_log.txt` to `/var/log/es-logs` with its own date/time stamp.
 
 
 ## System backups
@@ -65,7 +66,7 @@ A lot of systemd tuning has been done to get boot times down and make the overal
 
 
 ## Performance Tuning
-The pi has lots of other things going on. Too many things in fact that I'll need to work on this bit later.
+The pi has lots of other things going on to optimise performance. Too many things in fact that I'll need to work on this bit later.
 
 * A modest overclock to 1450Mhz. I didn't go overboard with this to ensure system stability. Throttle mode is set to Performance. Because emulationstation and the emulator cores are CPU-bound, making changes to the RAM timings or clock speeds offers no performance gains, so I left all of that alone.
 * Wifi forced to 5Ghz only. I did this for three reasons:
