@@ -46,6 +46,44 @@ A systemd service `create_bootlog.service` creates a bootlog with the current da
 * Whether or not there were any issues with that boot
 * The name of the ES log(s) which correspond to that boot
 
+Example of a bootlog:
+============= 2026-12-05 23:49:59 +0000 =============
+
+kernel  : Linux 6.12.115+rpt-rpi-v8 aarch64
+
+Boot ID: 058b4a13-44ea-41e1-bb01-f20d8c5e7a74
+
+Startup finished in 4.511s (kernel) + 9.076s (userspace) = 13.587s 
+multi-user.target reached after 8.973s in userspace.
+
+====================== Events =======================
+
+2026-12-05 23:50:09     8Bitdo SN30 Pro (E4:17:D8:39:70:25) connected
+2026-12-05 23:50:22     Reset button held for 5 seconds. Starting backup...
+2026-12-05 23:50:23     Backup started (rpi-clone to image, then upload to argonpi).
+2026-12-05 23:51:12     rpi-clone finished in 0 min. Uploading...
+2026-12-05 23:51:58     lr-mgba launched with goodboy.gba
+2026-12-05 23:57:20     Backup made: argonpi:/home/alex/backups/retropie/retropie-2026-12-05_23-50.img (took 6 min).
+2026-12-05 23:57:20     Logs copied to argonpi:/home/alex/backups/retropie/logs/ (bootlogs, es-logs).
+2026-12-06 00:35:56     lr-mgba exited (goodboy.gba)
+2026-12-06 00:37:32     lr-mgba launched with goodboy.gba
+2026-12-06 00:38:01     lr-mgba exited (goodboy.gba)
+2026-12-06 00:38:08     Restarting bluetooth...
+2026-12-06 00:38:08     bluetooth service restarted (exit code 0)
+2026-12-06 00:38:13     No running emulator to quit.
+
+===================== Shutdown ======================
+
+2026-12-06 00:38:19     Power button pressed.
+2026-12-06 00:38:19     No running emulator to quit.
+2026-12-06 00:38:19     Killing emulationstation...
+2026-12-06 00:38:20     emulationstation exited successfully.
+2026-12-06 00:38:20     Saved es-log to /var/log/es-logs/es-log_2026-12-06_00-38-20.log
+2026-12-06 00:38:20     Disconnecting controllers...
+2026-12-06 00:38:20     Controllers disconnected
+2026-12-06 00:38:20     Running shutdown command...
+2026-12-06 00:38:21     Clean shutdown (up 48 minutes)
+
 
 ## ES Logs
 When `emulationstation` is running, it writes events to `~/.emulationstation/es_log.txt`. The problem with this however is that this log is nuked when the machine is shut down, which makes the logs a bit useless for the purposes of debugging. When the power button is pressed, the function `snapshot_es_log()` copies `es_log.txt` to `/var/log/es-logs` with its own date/time stamp.
