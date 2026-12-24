@@ -1,0 +1,15 @@
+[Unit]
+Description=Create this boot's bootlog file before anything logs to it
+DefaultDependencies=no
+RequiresMountsFor=/var/log
+After=local-fs.target
+Before=sysinit.target shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/alex/bootlog_init.sh
+
+[Install]
+WantedBy=sysinit.target

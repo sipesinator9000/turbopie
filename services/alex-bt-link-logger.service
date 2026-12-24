@@ -1,0 +1,11 @@
+[Unit]
+Description=Log Bluetooth controller link events
+After=bluetooth.service
+Requires=bluetooth.service
+
+[Service]
+ExecStart=/opt/alex/bt_link_logger.py
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

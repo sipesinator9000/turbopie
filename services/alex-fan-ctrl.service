@@ -1,0 +1,14 @@
+[Unit]
+Description=PWM Fan Controller
+After=multi-user.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/alex/fan_ctrl.py
+Restart=on-failure
+RestartSec=5
+CPUSchedulingPolicy=fifo
+CPUSchedulingPriority=50
+
+[Install]
+WantedBy=multi-user.target

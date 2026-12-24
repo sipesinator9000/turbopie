@@ -1,0 +1,13 @@
+[Unit]
+Description=Power and Reset buttons
+After=multi-user.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/alex/buttons.py
+Restart=on-failure
+RestartSec=5
+User=root
+
+[Install]
+WantedBy=multi-user.target
