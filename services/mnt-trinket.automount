@@ -1,0 +1,8 @@
+[Unit]
+Description=Automount Trinket
+
+[Automount]
+Where=/mnt/trinket
+
+[Install]
+WantedBy=multi-user.target
