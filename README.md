@@ -64,6 +64,27 @@ When the power button is switched to the OFF position, a text command is issued 
 ## systemd tuning
 A lot of systemd tuning has been done to get boot times down and make the overall system a bit more lightweight. Boot times average around 11.5 seconds. Boot down times are about 3 seconds.
 
+The systemd services that I disabled and masked are as follows:
+
+apt-daily.timer
+apt-daily-upgrade.timer
+fstrim.timer
+e2scrub_all.timer
+rpi-eeprom-update.service
+triggerhappy.socket
+blueman-mechanism.service
+dphys-swapfile.service
+man-db.timer
+avahi-daemon
+rpcbind
+nfs-client.target
+ModemManager.service
+triggerhappy.service
+hciuart.service
+keyboard-setup.service
+NetworkManager-wait-online.service
+e2scrub_reap.service
+
 
 ## Performance Tuning
 The pi has lots of other things going on to optimise performance. Too many things in fact that I'll need to work on this bit later.
@@ -73,3 +94,4 @@ The pi has lots of other things going on to optimise performance. Too many thing
     * My router is a bit too clever for its own good and kept switching the pi between the 2.4Ghz network and the 5Ghz network, which would disrupt my ssh connection all the time. This got old very quickly.
     * I realised that the 2.4Ghz network fights for bandwidth with the bluetooth module, which in turn created bluetooth instability. This was also the motivation for using the descrete bluetooth reciever.
     * The giant heatsink sits on top of the wifi chip and reduces the connection quality a bit.
+* 
