@@ -1,5 +1,5 @@
 [Unit]
-Description=Automount Trinket
+Description=Mounts the microcontroller running case LEDs
 
 [Automount]
 Where=/mnt/trinket
