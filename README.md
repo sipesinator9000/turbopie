@@ -55,8 +55,10 @@ When the reset button is held for more than 5 seconds, a backup service is trigg
 
 
 ## LEDs
-I wanted to add some LEDs to the inside of the case because LEDs in computers look cool. I wanted to keep them red to match the red power LED on the front.
-
+I wanted to add some LEDs to the inside of the case because LEDs in computers look cool. I also felt compelled to keep them red to match the red power LED on the front. They are controlled with an Adafruit Trinket M0 microcontroller, which is connected to the pi with a USB ribbon cable that I soldered together so that it all fit inside the case whilst also not being visible or ruining airflow.
+When the pi is first powered on, it delivers power to the USB controllers, which means that the Trinket is powered on right away and the lights begin breathing in and out for roughly the amount of time it takes for the pi to boot into the RetroPie front end.
+The Trinket is also mounted to the pi on boot with a systemd service and then symlinked to the `~` directory called `trinket`. This allows me to change the LED script.
+When the power button is switched to the OFF position, a text command is issued to the microcontroller which causes the LEDs to breathe just a couple of times before fading out.
 
 ## systemd tuning
 A lot of systemd tuning has been done to get boot times down and make the overall system a bit more lightweight. Boot times average around 11.5 seconds. Boot down times are about 3 seconds.
@@ -65,8 +67,8 @@ A lot of systemd tuning has been done to get boot times down and make the overal
 ## Performance Tuning
 The pi has lots of other things going on. Too many things in fact that I'll need to work on this bit later.
 
-* A modest overclock to 1450Mhz. I didn't go overboard with this to ensure system stability. Throttle mode is set to Performance.
+* A modest overclock to 1450Mhz. I didn't go overboard with this to ensure system stability. Throttle mode is set to Performance. Because emulationstation and the emulator cores are CPU-bound, making changes to the RAM timings or clock speeds offers no performance gains, so I left all of that alone.
 * Wifi forced to 5Ghz only. I did this for three reasons:
     * My router is a bit too clever for its own good and kept switching the pi between the 2.4Ghz network and the 5Ghz network, which would disrupt my ssh connection all the time. This got old very quickly.
-    * I realised that the 2.4Ghz network fights for bandwidth with the bluetooth module, which created bluetooth instability. This was also the motivation for using the descrete bluetooth reciever.
+    * I realised that the 2.4Ghz network fights for bandwidth with the bluetooth module, which in turn created bluetooth instability. This was also the motivation for using the descrete bluetooth reciever.
     * The giant heatsink sits on top of the wifi chip and reduces the connection quality a bit.
