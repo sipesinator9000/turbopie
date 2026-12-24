@@ -144,6 +144,7 @@ The pi has lots of other things going on to optimise performance. Too many thing
     * My router is a bit too clever for its own good and kept switching the pi between the 2.4Ghz network and the 5Ghz network, which would disrupt my ssh connection all the time. This got old very quickly.
     * I realised that the 2.4Ghz network fights for bandwidth with the bluetooth module, which in turn created bluetooth instability. This was also the motivation for using the descrete bluetooth reciever.
     * The giant heatsink sits on top of the wifi chip and reduces the connection quality a bit.
+* CPU governer is set to `Performance` because I don't like seeing dropped frames whilst the pi figures out that it needs to throttle up the CPU.
 
 
 ## Hush dmesg
