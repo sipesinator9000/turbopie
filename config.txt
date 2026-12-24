@@ -1,0 +1,87 @@
+#### Additional overlays and parameters are documented
+#### /boot/firmware/overlays/README
+
+# Turn off all the LEDs 
+eth_led0=14     # Ethernet amber LED
+eth_led1=14     # Ethernet green LED
+leds_off=true   # Onboard indicator LED
+
+# Enable audio (loads snd_bcm2835)
+dtparam=audio=off
+
+# Automatically load overlays for detected cameras
+camera_auto_detect=0
+
+# Automatically load overlays for detected DSI displays
+display_auto_detect=0
+
+# Disable composite video out
+enable_tvout=0
+
+# Force machine to think display is connected
+hdmi_force_hotplug=1
+
+# Automatically load initramfs files, if found
+auto_initramfs=1
+
+# Enable DRM VC4 V3D driver
+dtoverlay=vc4-kms-v3d
+max_framebuffers=2
+
+# Don't have the firmware create an initial video= setting in cmdline.txt.
+# Use the kernel's default instead.
+disable_fw_kms_setup=1
+
+# Run in 64-bit mode
+arm_64bit=1
+
+# Disable compensation for displays with overscan
+disable_overscan=1
+
+# Disable the ugly rainbow graphic on boot
+disable_splash=1
+
+# PWM pin for fan controller (disables 3.5mm audio)
+dtoverlay=pwm,pin=18,func=2
+
+# Real Time Clock
+dtoverlay=i2c-rtc-gpio,ds3231,i2c_gpio_delay_us=10
+
+##
+#### --- Overclock Profile --- ####
+
+# -- CPU -- #
+arm_freq=1450         # CPU clock speed    # Stock=1400
+over_voltage=3        # CPU overvoltage    # Stock=0
+#force_turbo=0         # Forces max CPU clock all the time
+temp_soft_limit=70    # Stops CPU dropping to 1200 MHz at 60°C
+
+# -- GPU -- #
+#gpu_freq=            # core,h264,isp,v3d  # Stock=300
+#core_freq=           # VPU Core           # Stock=400 absolutely do not mess with this plz
+#h264_freq=           # Video Decoder      # Stock=
+#isp_freq=            # Image Pipeline     # Stock=
+#v3d_freq=            # 3D Block           # Stock=
+
+# -- RAM -- #
+#sdram_freq=500             # Stock=500
+#sdram_over_voltage=2       # Stock=0
+#sdram_schmoo=0x02000020    # Memory timings. Nerd stuff.
+
+#### ------------------------- ####
+##
+
+
+# Disable onboard bluetooth interface to use TP-Link insteade
+dtoverlay=disable-bt
+
+# Disable SPI devices (screen, HATs)(default is off)
+#dtparam=spi=off
+
+[all]
+gpu_mem=128
+boot_delay=0          # Skip the firmware's default 1s pause before loading the kernel
+
+# Keep kernel crash logs, and the last 32 kB of the kernel console, in RAM
+# across a reset; systemd-pstore moves them to /var/lib/systemd/pstore.
+dtoverlay=ramoops,total-size=0x20000,record-size=0x8000,console-size=0x8000
