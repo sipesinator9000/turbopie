@@ -108,6 +108,8 @@ When the power button is switched to the OFF position, a text command is issued 
 ## Fan controller
 The cooler that I'm using doesn't have a PWM fan, it is just a normal dumb 5V fan. In order to control the speed, I installed a software-controlled PWM fan controller board in between the NesPi case daughterboard and the fan, with the PWM wire connected to GPIO17. GPIO18 was also an option for this which on paper has the potential to reduce jitter, and with the trade-off of needing to disable the 3.5mm audio jack, however by using GPIO17 I'm able to do some more fine-tuning with the PWM signal. The fan controller board is made by [MiniMods](https://mini-mods.com/product/retroflag-nespi-fan-control/) and is now discontinued. The fan is controlled by `fan_ctrl.py`. It keeps the fan at a constant 40% duty cycle to keep the noise very low, but it is capable of throttling up to 95% duty cycle in the event of thermal runaway.
 
+I also had to get rid of the GPIO cleanup step I previously had in the fan controller script because it would stop pulling a pin low, which mean that when `fan_ctrl.service` would exit on shutdown, the fan would throttle up briefly before the system powered off. By leaving out the GPIO cleanup, the fan remains at the nominal speed until the pi is powered off.
+
 
 ## systemd tuning
 A lot of systemd services have been disabled to get boot times down and make the overall system a bit more lightweight. Boot times into emulationstation average around 11.5 seconds. Shutdown times are about 3 seconds.
