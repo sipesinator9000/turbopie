@@ -1,9 +1,12 @@
-A set of scripts and services for the most badass 3B+ RetroPie build under the sun. 
+# Turbopie
+A RetroPie systems integration project.
 
-## Project Description
-The motivation behind this project was mainly that I am a retro game enthusiast and I wanted a rock solid emulator console to play games on. I use this RetroPie to play NES, SNES, Sega Megadrive, and Gameboy Advance games. The goal was to make a system that plays games as faithfully as reasonably possible whilst also having many of the conveniences that one would expect from a modern console.
-The system is built around a Raspberry Pi 3B+, which runs emulators for these consoles very well and doesn't cost a lot of money. It is built into a modified RetroFlag Nespi Case+, which looks cool and helpfully has one latching power button and one N/O momentary reset button to play around with. The only real modification I've done to it is to cut some of the material out of the inside of the case to create quite a bit of ventilation on the top of the case.
-I've also added some other hardware, including a descrete TP-Link bluetooth receiver, a nice cooler, a software-controlled PWM fan controller from MiniMods, and a microcontroller running some addressable LEDs inside the case. I've also added an RTC module so that game cartridges which originally included an RTC in them behave properly. This is particularly important for time-based functions in games like Pokémon Emerald for berry growth.
+## Context
+The motivation behind this project was mainly my affinity for both retro gaming and systems integration. I built my first RetroPie about eight years ago using a 3B and have built several more since then. In my opinion, RetroPie is an outstanding project that requires a systems integration approach in order to do the project justice. In other words, I wanted to make a RetroPie *properly*.
+I use this RetroPie to play NES, SNES, Sega Megadrive, and Gameboy Advance games. The goal was to make a system that plays games as faithfully as reasonably possible whilst also having many of the conveniences that one would enjoy in a modern console.
+The system is built around a Raspberry Pi 3B+, which in my opinion strikes the perfect balance between cost and performance. It is built into a modified RetroFlag Nespi Case+, which looks cool and helpfully has one latching power button and one N/O momentary reset button to play around with. The only real modification I've done to it is to cut some of the material out of the inside of the lid to create quite a bit of ventilation.
+Other hardware includes a descrete TP-Link bluetooth receiver, a nice heatsink and fan, a software-controlled PWM fan controller from MiniMods, and a microcontroller running some Neopixels inside the case. I've also added an RTC module so that game cartridges which originally included an RTC in them behave properly. This is particularly important for time-based functions in games like Pokémon Emerald for berry growth.
+
 
 ## Power Button
 When the power button is switched to the ON position, the Pi of course powers on and boots up. A bootlog is also created using a systemd service. More on that below. The microcontroller running the LEDs is also mounted as a serial device so that text commands can be issued to it by other scripts.
@@ -99,23 +102,25 @@ In addition to rsyncing the disk image to my other raspberry pi, the most recent
 
 
 ## LEDs
-I wanted to add some LEDs to the inside of the case because LEDs in computers look cool. I also felt compelled to keep them red to match the red power LED on the front. They are controlled with an Adafruit Trinket M0 microcontroller, which is connected to the pi with a USB ribbon cable that I soldered together so that it all fit inside the case whilst also not being visible or ruining airflow.
-When the pi is first powered on, it delivers power to the USB ports, which means that the Trinket is powered on right away and the lights begin breathing in and out for roughly the amount of time it takes for the pi to boot into the RetroPie front end.
-The Trinket is also mounted to the pi on boot with `mnt-trinket.automount` and the mount point is symlinked to `~/trinket/`.
+I wanted to add some LEDs to the inside of the case because LEDs in computers look cool. I also felt compelled to keep them red to match the red power LED on the front.
+The microcontroller I chose for this is an Adafruit Trinket M0, and the addressable LEDs are a stick of 8 Adafruit Neopixels. Again, a balance between cost and function.
+When the pi is first powered on, it delivers power to the USB ports, powering on the Trinket right away making the LEDs breathe in and out for roughly the amount of time it takes for the pi to boot into the RetroPie front end.
 When the power button is switched to the OFF position, a text command is issued to the microcontroller which causes the LEDs to breathe just a couple of times before fading out during the system shutdown.
+The Trinket is mounted to the pi on boot with `mnt-trinket.automount` and the mount point is symlinked to `~/trinket`.
 
 
 ## Fan controller
-The cooler that I'm using doesn't have a PWM fan, it is just a normal dumb 5V fan. In order to control the speed, I installed a software-controlled PWM fan controller board in between the NesPi case daughterboard and the fan, with the PWM wire connected to GPIO17. GPIO18 was also an option for this which on paper has the potential to reduce jitter, and with the trade-off of needing to disable the 3.5mm audio jack, however by using GPIO17 I'm able to do some more fine-tuning with the PWM signal. The fan controller board is made by [MiniMods](https://mini-mods.com/product/retroflag-nespi-fan-control/) and is now discontinued. The fan is controlled by `fan_ctrl.py`. It keeps the fan at a constant 40% duty cycle to keep the noise very low, but it is capable of throttling up to 95% duty cycle in the event of thermal runaway.
+The cooler that I'm using just has a normal dumb 5V fan. In order to control the speed, I installed a software-controlled PWM fan controller board in between the NesPi case daughterboard and the fan, with the PWM wire connected to GPIO17. GPIO18 was also an option for this, which on paper has the potential to reduce jitter given that it would enable me to use hardware PWM, however by using GPIO17 I'm able to do some more fine-tuning in software. The jitter might be a problem if the pin was driving LEDs, but given that it is driving a fan which has momentum, jitter is pretty inconsequential.
+The fan controller board is made by [MiniMods](https://mini-mods.com/product/retroflag-nespi-fan-control/) and is now discontinued. The fan is controlled by `fan_ctrl.py`. It keeps the fan at a constant 40% duty cycle to keep the noise very low, but it is capable of throttling up to 100% duty cycle in the event of thermal runaway.
 
-I also had to get rid of the GPIO cleanup step I previously had in the fan controller script because it would stop pulling a pin low, which mean that when `fan_ctrl.service` would exit on shutdown, the fan would throttle up briefly before the system powered off. By leaving out the GPIO cleanup, the fan remains at the nominal speed until the pi is powered off.
+I also had to get rid of the GPIO cleanup step I previously had at the end of `fan_ctrl.py` because it would stop pulling a pin low, which mean that when `fan_ctrl.service` would exit on shutdown, the fan would throttle up right before the system powered off. By leaving out the GPIO cleanup, the fan remains at the nominal speed until the pi is powered off.
 
 
 ## systemd tuning
-A lot of systemd services have been disabled to get boot times down and make the overall system a bit more lightweight. Boot times into emulationstation average around 11.5 seconds. Shutdown times are about 3 seconds.
+A lot of systemd services have been disabled to get boot times down and make the system a bit more lightweight overall. Boot times into emulationstation average around 11-12 seconds. Shutdown times are about 3 seconds.
 
 The systemd services that I disabled and masked are as follows:
-
+```
 apt-daily.timer
 apt-daily-upgrade.timer
 fstrim.timer
@@ -134,18 +139,42 @@ hciuart.service
 keyboard-setup.service
 NetworkManager-wait-online.service
 e2scrub_reap.service
+```
+
+
+## Make dmesg shut up
+I've tweaked a few things to make sure the screen is blank when the system boots by editing `/boot/firmware/cmdline.txt`.
 
 
 ## Performance Tuning
 The pi has lots of other things going on to optimise performance. Too many things in fact that I'll need to work on this bit later.
 
-* A modest overclock to 1450Mhz. I didn't go overboard with this to ensure system stability. Throttle mode is set to Performance. Because emulationstation and the emulator cores are CPU-bound, making changes to the RAM timings or clock speeds offers no performance gains, so I left all of that alone.
+* A modest overclock to 1450Mhz. I didn't go overboard with this to ensure system stability. Throttle mode is set to Performance. Because emulationstation and the emulator cores are CPU-bound, making changes to the RAM timings or clock speeds offers no performance gains, so I left all of that alone. GPU overclocking is also a bit pointless and only offers stability issues. The overclock block from the boot config is pasted below.
 * Wifi forced to 5Ghz only. I did this for three reasons:
     * My router is a bit too clever for its own good and kept switching the pi between the 2.4Ghz network and the 5Ghz network, which would disrupt my ssh connection all the time. This got old very quickly.
     * I realised that the 2.4Ghz network fights for bandwidth with the bluetooth module, which in turn created bluetooth instability. This was also the motivation for using the descrete bluetooth reciever.
     * The giant heatsink sits on top of the wifi chip and reduces the connection quality a bit.
 * CPU governer is set to `Performance` because I don't like seeing dropped frames whilst the pi figures out that it needs to throttle up the CPU.
 
+Overclock Profile
+```
+#### --- Overclock Profile --- ####
 
-## Hush dmesg
-I've tweaked a few things to make sure the screen is blank when the system boots by editing `/boot/firmware/cmdline.txt`.
+# -- CPU -- #
+arm_freq=1450         # CPU clock speed    # Stock=1400
+over_voltage=3        # CPU overvoltage    # Stock=0
+#force_turbo=0         # Forces max CPU clock all the time
+temp_soft_limit=70    # Stops CPU dropping to 1200 MHz at 60°C
+
+# -- GPU -- #
+#gpu_freq=            # core,h264,isp,v3d  # Stock=300
+#core_freq=           # VPU Core           # Stock=400 absolutely do not mess with this plz
+#h264_freq=           # Video Decoder      # Stock=
+#isp_freq=            # Image Pipeline     # Stock=
+#v3d_freq=            # 3D Block           # Stock=
+
+# -- RAM -- #
+#sdram_freq=500             # Stock=500
+#sdram_over_voltage=2       # Stock=0
+#sdram_schmoo=0x02000020    # Memory timings. Nerd stuff.
+```
