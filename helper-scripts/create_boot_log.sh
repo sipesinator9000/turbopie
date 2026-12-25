@@ -5,9 +5,6 @@ LOGDIR=/var/log/bootlogs
 mkdir -p "$LOGDIR"
 source /opt/alex/pi_health.sh
 
-# alex-bootlog-init.service created this boot's file early in boot and saved
-# its path; events may already have been appended to it. If that unit didn't
-# run, create the file here, as this script used to.
 LOG=$(cat /run/alex-bootlog-path 2>/dev/null)
 if [[ -z "$LOG" || ! -f "$LOG" ]]; then
   LOG="${LOGDIR}/bootlog_$(date '+%Y-%m-%d_%H-%M-%S').log"
