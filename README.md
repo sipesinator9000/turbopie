@@ -3,8 +3,11 @@ A RetroPie systems integration project.
 
 ## Context
 The motivation behind this project was mainly my affinity for both retro gaming and systems integration. I built my first RetroPie about eight years ago using a 3B and have built several more since then. In my opinion, RetroPie is an outstanding project that requires a systems integration approach in order to do the project justice. In other words, I wanted to make a RetroPie *properly*.
+
 I use this RetroPie to play NES, SNES, Sega Megadrive, and Gameboy Advance games. The goal was to make a system that plays games as faithfully as reasonably possible whilst also having many of the conveniences that one would enjoy in a modern console.
+
 The system is built around a Raspberry Pi 3B+, which in my opinion strikes the perfect balance between cost and performance. It is built into a modified RetroFlag Nespi Case+, which looks cool and helpfully has one latching power button and one N/O momentary reset button to play around with. The only real modification I've done to it is to cut some of the material out of the inside of the lid to create quite a bit of ventilation.
+
 Other hardware includes a descrete TP-Link bluetooth receiver, a nice heatsink and fan, a software-controlled PWM fan controller from MiniMods, and a microcontroller running some Neopixels inside the case. I've also added an RTC module so that game cartridges which originally included an RTC in them behave properly. This is particularly important for time-based functions in games like Pokémon Emerald for berry growth.
 
 
@@ -103,14 +106,18 @@ In addition to rsyncing the disk image to my other raspberry pi, the most recent
 
 ## LEDs
 I wanted to add some LEDs to the inside of the case because LEDs in computers look cool. I also felt compelled to keep them red to match the red power LED on the front.
+
 The microcontroller I chose for this is an Adafruit Trinket M0, and the addressable LEDs are a stick of 8 Adafruit Neopixels. Again, a balance between cost and function.
+
 When the pi is first powered on, it delivers power to the USB ports, powering on the Trinket right away making the LEDs breathe in and out for roughly the amount of time it takes for the pi to boot into the RetroPie front end.
+
 When the power button is switched to the OFF position, a text command is issued to the microcontroller which causes the LEDs to breathe just a couple of times before fading out during the system shutdown.
 The Trinket is mounted to the pi on boot with `mnt-trinket.automount` and the mount point is symlinked to `~/trinket`.
 
 
 ## Fan controller
 The cooler that I'm using just has a normal dumb 5V fan. In order to control the speed, I installed a software-controlled PWM fan controller board in between the NesPi case daughterboard and the fan, with the PWM wire connected to GPIO17. GPIO18 was also an option for this, which on paper has the potential to reduce jitter given that it would enable me to use hardware PWM, however by using GPIO17 I'm able to do some more fine-tuning in software. The jitter might be a problem if the pin was driving LEDs, but given that it is driving a fan which has momentum, jitter is pretty inconsequential.
+
 The fan controller board is made by [MiniMods](https://mini-mods.com/product/retroflag-nespi-fan-control/) and is now discontinued. The fan is controlled by `fan_ctrl.py`. The fan is kept at a constant 40% duty cycle to keep the noise very low, but it is capable of throttling up to 100% duty cycle in the event of thermal runaway.
 Temperatures tend to remain in the mid-40s during normal gameplay, rarely exceeding 47C even under heavy loads.
 
