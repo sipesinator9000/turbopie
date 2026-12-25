@@ -111,7 +111,8 @@ The Trinket is mounted to the pi on boot with `mnt-trinket.automount` and the mo
 
 ## Fan controller
 The cooler that I'm using just has a normal dumb 5V fan. In order to control the speed, I installed a software-controlled PWM fan controller board in between the NesPi case daughterboard and the fan, with the PWM wire connected to GPIO17. GPIO18 was also an option for this, which on paper has the potential to reduce jitter given that it would enable me to use hardware PWM, however by using GPIO17 I'm able to do some more fine-tuning in software. The jitter might be a problem if the pin was driving LEDs, but given that it is driving a fan which has momentum, jitter is pretty inconsequential.
-The fan controller board is made by [MiniMods](https://mini-mods.com/product/retroflag-nespi-fan-control/) and is now discontinued. The fan is controlled by `fan_ctrl.py`. It keeps the fan at a constant 40% duty cycle to keep the noise very low, but it is capable of throttling up to 100% duty cycle in the event of thermal runaway.
+The fan controller board is made by [MiniMods](https://mini-mods.com/product/retroflag-nespi-fan-control/) and is now discontinued. The fan is controlled by `fan_ctrl.py`. The fan is kept at a constant 40% duty cycle to keep the noise very low, but it is capable of throttling up to 100% duty cycle in the event of thermal runaway.
+Temperatures tend to remain in the mid-40s during normal gameplay, rarely exceeding 47C even under heavy loads.
 
 I also had to get rid of the GPIO cleanup step I previously had at the end of `fan_ctrl.py` because it would stop pulling a pin low, which mean that when `fan_ctrl.service` would exit on shutdown, the fan would throttle up right before the system powered off. By leaving out the GPIO cleanup, the fan remains at the nominal speed until the pi is powered off.
 
@@ -156,14 +157,14 @@ The pi has lots of other things going on to optimise performance. Too many thing
     * The giant heatsink sits on top of the wifi chip and reduces the connection quality a bit.
 * CPU governer is set to `Performance` because I don't like seeing dropped frames whilst the pi figures out that it needs to throttle up the CPU.
 
-Overclock Profile
+### Overclock Profile
 ```
 #### --- Overclock Profile --- ####
 
 # -- CPU -- #
 arm_freq=1450         # CPU clock speed    # Stock=1400
 over_voltage=3        # CPU overvoltage    # Stock=0
-#force_turbo=0         # Forces max CPU clock all the time
+force_turbo=0         # Forces max CPU clock all the time
 temp_soft_limit=70    # Stops CPU dropping to 1200 MHz at 60°C
 
 # -- GPU -- #
