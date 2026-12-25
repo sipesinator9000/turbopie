@@ -24,7 +24,7 @@ When the power button is switched to the OFF position, the Pi shuts itself down 
 
 The script uses `pgrep` to listen to processes and make sure that each of the above steps has completed before moving onto the next thing.
 
-The reason why I have a separate step in there to quit the emulator core is to save me from myself - When playing a game like Pokémon where I 'save the game', this is written to memory, and not actually written to the `.srm` save file. This is only done when the emulator core exits. I would often find myself save the game within Emerald, then shut off the system, only to find my progress completely erased the next time I played it. By adding the step to quit the emulator core first, I ensure that the `.srm` file is written to even if I forget to exit the game before I press the power button.
+The reason why I have a separate step in there to quit the emulator core is to save me from myself - When playing a game like Pokémon where I 'save the game', this is written to memory, and not actually written to the `.srm` save file until the emulator core exits. I would often find myself save the game in Pokémon Emerald, then shut off the system, only to find my progress completely erased the next time I played it. By adding the step to quit the emulator core first, I ensure that the `.srm` file is written to even if I forget to exit the game before I press the power button.
 
 
 ## Reset Button
@@ -41,16 +41,16 @@ The reset button performs a few functions, detailed below. For each second the b
 
 
 ## Bootlogs
-A systemd service `create_bootlog.service` creates a bootlog with the current date/time and symlinks it to `/var/logs/bootlogs/bootlog`. I created this bootlog service and integrated it into lots of other functions in the RetroPie for debugging purposes. Many things are written to the bootlog, including:
-* Boot ID hash
-* Some basic system information like clock speed
+A systemd service called `create_bootlog.service` creates a bootlog with the current date/time and symlinks it to `/var/logs/bootlogs/bootlog` so that other things can write events to it easily. I initially did this to make debugging a little easier, but I think at this point I should be calling it something other than a bootlog. Whatever. Many things are written to the bootlog, including:
+* Boot ID
+* The kernel
 * RTC clock sync
 * Time to boot
 * Launching or exiting a game
 * Connecting or disconnecting a bluetooth controller
 * Any function performed by the reset button
 * Backup starting, finishing, or being aborted, as well as the file name
-* Each step in the boot down process
+* Each step in the shutdowndown process
 * Whether or not there were any issues with that boot
 * The name of the ES log(s) which correspond to that boot
 
@@ -94,22 +94,23 @@ multi-user.target reached after 8.973s in userspace.
 2026-12-06 00:38:21     Clean shutdown (up 48 minutes)
 ```
 
+
 ## ES Logs
-When `emulationstation` is running, it writes events to `~/.emulationstation/es_log.txt`. The problem with this however is that this log is nuked when the machine is shut down, which makes the logs a bit useless for the purposes of debugging. When the power button is pressed, the function `snapshot_es_log()` copies `es_log.txt` to `/var/log/es-logs` with its own date/time stamp.
+When `emulationstation` is running, it writes events to `~/.emulationstation/es_log.txt`. The problem with this however is that this log is nuked when the machine is shut down, which makes the log a bit useless if anything goes wrong and you need to reboot and debug. When the power button is pressed, the function `snapshot_es_log()` in `buttons.py` copies `es_log.txt` to `/var/log/es-logs` with its own date/time stamp.
 
 
 ## System backups
 When the reset button is held for more than 5 seconds, a backup service is triggered. This runs [Jeff Geerling's fork](https://github.com/geerlingguy/rpi-clone) of `rpi-clone` and then rsyncs the resulting disk image to a Raspberry Pi 5 that I use for tinkering. I just did this because I could, and I don't trust microSD cards as far as I can throw them. The backup runs as a daemon and doesn't really affect system performance when running a game. A backup can be cancelled by holding down the reset button for another 5 seconds.
 
-In addition to rsyncing the disk image to my other raspberry pi, the most recent bootlogs and es-logs are copied over to it for further debugging. Only the most recent 3 logs are kept on the retropie itself.
+In addition to rsyncing the disk image to my dev raspberry pi, the most recent bootlogs and es-logs are copied over to it for further debugging. Only the most recent 3 logs are kept on the retropie itself.
 
 
 ## LEDs
 I wanted to add some LEDs to the inside of the case because LEDs in computers look cool. I also felt compelled to keep them red to match the red power LED on the front.
 
-The microcontroller I chose for this is an Adafruit Trinket M0, and the addressable LEDs are a stick of 8 Adafruit Neopixels. Again, a balance between cost and function.
+The microcontroller I chose for this is an Adafruit Trinket M0, and the addressable LEDs are a stick of 8 Adafruit Neopixels. Again, a balance between cost and function. The Trinket M0 is also designed to work with CircuitPython, which I prefer over something like Arduino C.
 
-When the pi is first powered on, it delivers power to the USB ports, powering on the Trinket right away making the LEDs breathe in and out for roughly the amount of time it takes for the pi to boot into the RetroPie front end.
+When the pi is first powered on, it delivers power to the USB ports and powering on the Trinket pretty much immediately. The LEDs breathe in and out for roughly the amount of time it takes for the pi to boot into the RetroPie front end. LED brightness is also gamma-corrected with a bit of dwell time at the top of the fade so the breathing looks a bit more organic.
 
 When the power button is switched to the OFF position, a text command is issued to the microcontroller which causes the LEDs to breathe just a couple of times before fading out during the system shutdown.
 The Trinket is mounted to the pi on boot with `mnt-trinket.automount` and the mount point is symlinked to `~/trinket`.
@@ -119,6 +120,7 @@ The Trinket is mounted to the pi on boot with `mnt-trinket.automount` and the mo
 The cooler that I'm using just has a normal dumb 5V fan. In order to control the speed, I installed a software-controlled PWM fan controller board in between the NesPi case daughterboard and the fan, with the PWM wire connected to GPIO17. GPIO18 was also an option for this, which on paper has the potential to reduce jitter given that it would enable me to use hardware PWM, however by using GPIO17 I'm able to do some more fine-tuning in software. The jitter might be a problem if the pin was driving LEDs, but given that it is driving a fan which has momentum, jitter is pretty inconsequential.
 
 The fan controller board is made by [MiniMods](https://mini-mods.com/product/retroflag-nespi-fan-control/) and is now discontinued. The fan is controlled by `fan_ctrl.py`. The fan is kept at a constant 40% duty cycle to keep the noise very low, but it is capable of throttling up to 100% duty cycle in the event of thermal runaway.
+
 Temperatures tend to remain in the mid-40s during normal gameplay, rarely exceeding 47C even under heavy loads.
 
 I also had to get rid of the GPIO cleanup step I previously had at the end of `fan_ctrl.py` because it would stop pulling a pin low, which mean that when `fan_ctrl.service` would exit on shutdown, the fan would throttle up right before the system powered off. By leaving out the GPIO cleanup, the fan remains at the nominal speed until the pi is powered off.
@@ -164,6 +166,7 @@ The pi has lots of other things going on to optimise performance. Too many thing
     * The giant heatsink sits on top of the wifi chip and reduces the connection quality a bit.
 * CPU governer is set to `Performance` because I don't like seeing dropped frames whilst the pi figures out that it needs to throttle up the CPU.
 
+
 ### Overclock Profile
 ```
 #### --- Overclock Profile --- ####
@@ -183,6 +186,6 @@ temp_soft_limit=70    # Stops CPU dropping to 1200 MHz at 60°C
 
 # -- RAM -- #
 #sdram_freq=500             # Stock=500
-#sdram_over_voltage=2       # Stock=0
+#sdram_over_voltage=0       # Stock=0
 #sdram_schmoo=0x02000020    # Memory timings. Nerd stuff.
 ```
