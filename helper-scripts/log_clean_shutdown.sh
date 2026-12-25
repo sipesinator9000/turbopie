@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# ExecStop of alex-log-clean-shutdown.service: the last line of a bootlog.
-# Keep the "Clean shutdown (" prefix: it is how a cleanly ended boot is spotted.
 set -uo pipefail
 source /opt/alex/pi_health.sh
 
@@ -19,8 +17,6 @@ if [[ -n "$throttled" ]]; then
     parts+=("throttled=${throttled}${flags:+ [$flags]}")
 fi
 
-# The buttons and fan services are already stopped by now, but systemd keeps
-# their restart count and result until the next start.
 svc=()
 for u in alex-buttons alex-fan-ctrl alex-bt-link-logger; do
     n=$(systemctl show -p NRestarts --value "$u.service" 2>/dev/null)

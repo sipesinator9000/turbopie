@@ -15,7 +15,7 @@ if [[ -z "$LOG" || ! -f "$LOG" ]]; then
   readlink -f "$LOGDIR/bootlog" > /run/alex-bootlog-prev 2>/dev/null
   ln -sfn "$LOG" "$LOGDIR/bootlog"
 fi
-# Re-run by hand after the summary was written: don't add a second one.
+
 if head -n1 "$LOG" | grep -q '^============= '; then
   echo "$LOG already has a summary; nothing to do." >&2
   exit 0
@@ -23,21 +23,14 @@ fi
 
 boot_id=$(cat /proc/sys/kernel/random/boot_id 2>/dev/null || echo unknown)
 
-# --- FS/SD scan (narrowed: real trouble only, not spurious orphan headers) ---
 fs_issues=$(journalctl -b -k --no-pager 2>/dev/null | grep -iE \
   'EXT4-fs error|EXT4-fs warning|[0-9]+ orphan inode|mmc[0-9].*(error|timeout)|I/O error|[Rr]emount.*read-only' \
   | head -20)
 
-# --- Crash scan: OOM-kills, segfaults, panics (-b, not -b -k: userspace too) ---
-# Case-insensitive only for the phrases: -i on BUG: also matched "mmc_debug:0"
 crash_issues=$(journalctl -b --no-pager 2>/dev/null | grep -P \
   '(?i:out of memory|oom-kill|killed process|segfault|general protection)|Kernel panic|BUG:|Oops' \
   | head -20)
 
-# --- RTC check: did the kernel set the system clock from the RTC (hctosys)? ---
-# The kernel logs "<rtc dev>: setting system clock to <time>" only when it read
-# the RTC successfully at boot. If the RTC lost its battery it still "succeeds"
-# but with a bogus time, and systemd/timesyncd then push the clock forward.
 rtc_kmsg=$(journalctl -b -k --no-pager -o cat 2>/dev/null)
 rtc_set=$(grep -m1 -E 'rtc.*: setting system clock to ' <<< "$rtc_kmsg")
 rtc_err=$(grep -iE 'hctosys|(rtc|ds1307|ds3231).*(error|fail|invalid|unable|lost)' <<< "$rtc_kmsg" \
@@ -62,7 +55,6 @@ rtc_notes=""
 [[ -n "$rtc_err" ]]   && rtc_notes+="$(sed 's/^/  /' <<< "$rtc_err")"$'\n'
 [[ -n "$clock_fix" ]] && rtc_notes+="$(sed 's/^/  /' <<< "$clock_fix")"$'\n'
 
-# --- Config-change detection: hash tracked files, compare to last boot ---
 HASHFILE="$LOGDIR/.config-hashes"
 CONFIG_FILES=(
   /boot/firmware/config.txt
@@ -99,7 +91,6 @@ fi
 
 printf '%s\n' "$current_hashes" > "$HASHFILE"
 
-# --- Power: the CPU is overclocked (arm_freq/over_voltage in config.txt) ---
 temp=$(pi_temp)
 volts=$(vc measure_volts core | grep -oE '[0-9.]+')
 arm_hz=$(vc measure_clock arm | cut -d= -f2)
@@ -110,11 +101,8 @@ power_line="${temp:-?}°C, core ${volts:-?}V, ARM now $(( ${arm_hz:-0} / 1000000
 power_line+=" (arm_freq=${cfg_arm:-?}, over_voltage=${cfg_ov:-?}), throttled=${throttled:-?}"
 throttle_flags=$(decode_throttled "${throttled:-0}")
 record_max_temp "$temp"
-# The throttle monitor's first run is at 45 s. Hand it the bits that latched
-# during boot (reported here) so it doesn't log them again with a later time.
 [[ -n "$throttled" ]] && echo $(( throttled & 0xF0000 )) > /run/throttle-monitor.sticky
 
-# --- SD card: mode, space, ext4's saved error count (survives crashes) ---
 root_dev=$(findmnt -no SOURCE /)
 ext4=/sys/fs/ext4/${root_dev##*/}
 card=$(cat "/sys/block/$(lsblk -no PKNAME "$root_dev")/device/name" 2>/dev/null)
@@ -191,7 +179,7 @@ for f in "${ps_new[@]}"; do
   esac
 done
 (( ${#ps_other[@]} )) && pstore_line+="; also: ${ps_other[*]}"
-# Keep 60 days of it.
+# Keep 60 days
 find "$PSTORE" -mindepth 1 -mtime +60 -exec rm -rf {} + 2>/dev/null
 
 # --- Software changes since the last boot: versions + dpkg actions ---
@@ -312,11 +300,6 @@ SUMMARY=$(mktemp -p /run alex-bootlog-summary.XXXXXX)
   echo ""
 } > "$SUMMARY"
 
-# --- Put the summary above the events already in the file ---
-# Other scripts keep appending to the file while this runs, and they all write
-# through the bootlog symlink. So: build summary + current contents in a new
-# file, rename it over the old one, then copy across anything that was
-# appended to the old file (still open on fd 3) during the swap.
 exec 3<"$LOG"
 copied=$(stat -c %s "$LOG")
 { cat "$SUMMARY"; head -c "$copied" /proc/self/fd/3; } > "$LOG.new"
